@@ -159,7 +159,7 @@ abstract final class Account {
     // the user has created an account
     assert(Settings.instance.accountCreated);
 
-    Sync.instance.stopSync();
+    await Sync.instance.stopSync();
     // keep userId as is
     await Settings.instance.setUsername(null);
     await Settings.instance.setPassword(null);
@@ -184,7 +184,7 @@ abstract final class Account {
     // the user has created an account
     assert(Settings.instance.accountCreated);
 
-    Sync.instance.stopSync();
+    await Sync.instance.stopSync();
     return UserApi().deleteSingle().onOkAsync((_) async {
       await Settings.instance.setUser(null);
       await Settings.instance.setAccountCreated(false);
@@ -221,7 +221,7 @@ abstract final class Account {
       return result;
     }
 
-    Sync.instance.stopSync();
+    await Sync.instance.stopSync();
 
     await Settings.instance.setEpochMap(null);
 

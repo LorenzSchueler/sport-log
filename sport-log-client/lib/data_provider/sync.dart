@@ -15,7 +15,7 @@ import 'package:sport_log/settings.dart';
 import 'package:sport_log/widgets/dialogs/dialogs.dart';
 
 class Sync extends ChangeNotifier {
-  Sync._() : _isSyncing = false;
+  Sync._();
 
   static final Sync instance = Sync._();
 
@@ -23,8 +23,9 @@ class Sync extends ChangeNotifier {
 
   Timer? _syncTimer;
 
-  bool _isSyncing;
-  bool get isSyncing => _isSyncing;
+  /// Completes when the running sync is done.
+  Completer<void> _syncDone = Completer()..complete();
+  bool get isSyncing => !_syncDone.isCompleted;
 
   ServerVersion? _serverVersion;
 
@@ -48,13 +49,13 @@ class Sync extends ChangeNotifier {
       _logger.d("sync cannot run: sync disabled");
       return false;
     }
-    if (_isSyncing) {
+    if (isSyncing) {
       _logger.d("sync job already running");
       return false;
     }
 
     _logger.i("running synchronization");
-    _isSyncing = true;
+    _syncDone = Completer();
     notifyListeners();
 
     if (_serverVersion == null) {
@@ -76,16 +77,16 @@ class Sync extends ChangeNotifier {
               ),
             );
           }
-          //stop sync completely
-          stopSync();
-          _isSyncing = false;
+          //stop sync completely, without waiting for this sync
+          unawaited(stopSync());
+          _syncDone.complete();
           notifyListeners();
           _logger.i("synchronization failed: incompatible api version");
           return false;
         }
       } else {
         // stop current sync but keep sync timer running
-        _isSyncing = false;
+        _syncDone.complete();
         notifyListeners();
         _logger.i("synchronization failed: unable to retrieve api version");
         return false;
@@ -106,7 +107,7 @@ class Sync extends ChangeNotifier {
       );
     }
 
-    _isSyncing = false;
+    _syncDone.complete();
     notifyListeners();
     _logger.i("synchronization done");
 
@@ -164,10 +165,12 @@ class Sync extends ChangeNotifier {
     }
   }
 
-  void stopSync() {
+  /// Stops the sync timer and waits for a running sync, so that it does not write into data reset afterwards.
+  Future<void> stopSync() async {
     _logger.d("stopping synchronization");
     _serverVersion = null;
     _syncTimer?.cancel();
     _syncTimer = null;
+    await _syncDone.future;
   }
 }

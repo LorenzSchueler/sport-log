@@ -318,7 +318,7 @@ void main() {
     // a sync during the run would change the last sync time and spin the sync
     // icon in the drawer
     await waitUntil(tester, "sync", () => !Sync.instance.isSyncing);
-    Sync.instance.stopSync();
+    await Sync.instance.stopSync();
     await waitMapRender(tester);
     await screenshot(tester, "timeline");
 

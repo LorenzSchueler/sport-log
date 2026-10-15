@@ -49,7 +49,7 @@ class SettingsPage extends StatelessWidget {
       }
       await Sync.instance.startSync();
     } else {
-      Sync.instance.stopSync();
+      await Sync.instance.stopSync();
     }
   }
 
@@ -57,7 +57,7 @@ class SettingsPage extends StatelessWidget {
     final validated = Validator.validateUrl(serverUrl);
     if (validated == null) {
       await context.read<Settings>().setServerUrl(serverUrl);
-      Sync.instance.stopSync();
+      await Sync.instance.stopSync();
       if (context.mounted) {
         await checkSync(context);
       }
@@ -285,7 +285,7 @@ class SettingsPage extends StatelessWidget {
                         await settings.setSyncInterval(
                           Duration(minutes: syncInterval),
                         );
-                        Sync.instance.stopSync();
+                        await Sync.instance.stopSync();
                         await Sync.instance.startSync();
                       },
                     ),
