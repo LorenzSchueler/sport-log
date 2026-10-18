@@ -145,7 +145,7 @@ class MetconSessionTable extends TableAccessor<MetconSession> {
       Column.int(Columns.reps)
         ..nullable()
         ..checkGe(0),
-      Column.bool(Columns.rx)..checkIn(<int>[0, 1]),
+      Column.bool(Columns.rx),
       Column.text(Columns.comments)..nullable(),
     ],
     uniqueColumns: [],

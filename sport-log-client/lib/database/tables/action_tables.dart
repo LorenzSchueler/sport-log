@@ -71,7 +71,7 @@ class ActionEventTable extends TableAccessor<ActionEvent> {
         ..references(Tables.action, onDelete: OnAction.cascade),
       Column.text(Columns.datetime),
       Column.text(Columns.arguments)..nullable(),
-      Column.int(Columns.enabled)..checkIn(<int>[0, 1]),
+      Column.bool(Columns.enabled),
     ],
     uniqueColumns: [
       [Columns.actionId, Columns.datetime],
@@ -118,7 +118,7 @@ class ActionRuleTable extends TableAccessor<ActionRule> {
       Column.int(Columns.weekday)..checkBetween(0, 6),
       Column.text(Columns.time),
       Column.text(Columns.arguments)..nullable(),
-      Column.int(Columns.enabled)..checkIn(<int>[0, 1]),
+      Column.bool(Columns.enabled),
     ],
     uniqueColumns: [
       [Columns.actionId, Columns.weekday, Columns.time],
