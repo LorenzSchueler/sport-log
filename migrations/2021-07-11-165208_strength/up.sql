@@ -55,6 +55,7 @@ create trigger set_epoch before insert or update on strength_set
 
 create table strength_set_archive (
     primary key (id),
+    foreign key (user_id) references "user" on delete cascade,
     check (deleted = true)
 ) inherits (strength_set);
 

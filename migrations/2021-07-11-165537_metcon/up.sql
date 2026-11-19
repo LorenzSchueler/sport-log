@@ -64,6 +64,7 @@ create trigger set_epoch before insert or update on metcon_movement
 
 create table metcon_movement_archive (
     primary key (id),
+    foreign key (user_id) references "user" on delete cascade,
     check (deleted = true)
 ) inherits (metcon_movement);
 

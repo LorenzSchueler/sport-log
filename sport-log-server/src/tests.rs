@@ -28,8 +28,10 @@ use serde::de::DeserializeOwned;
 use sport_log_types::{
     ADMIN_USERNAME, AccountData, Action, ActionEvent, ActionEventId, ActionId, ActionProvider,
     ActionProviderId, CardioSession, CardioSessionId, CardioType, Diary, DiaryId, Epoch, EpochMap,
-    EpochResponse, ID_HEADER, Movement, MovementDimension, MovementId, Platform,
-    PlatformCredential, PlatformCredentialId, PlatformId, Route, RouteId, User, UserId,
+    EpochResponse, ID_HEADER, Metcon, MetconId, MetconMovement, MetconMovementId, MetconType,
+    Movement, MovementDimension, MovementId, Platform, PlatformCredential, PlatformCredentialId,
+    PlatformId, Route, RouteId, StrengthSession, StrengthSessionId, StrengthSet, StrengthSetId,
+    User, UserId,
     schema::{action_provider, cardio_session, platform},
     uri::{
         ACCOUNT_DATA, ADM_PLATFORM, AP_ACTION_PROVIDER, AP_PLATFORM, CARDIO_SESSION, DIARY, USER,
@@ -681,6 +683,98 @@ async fn cardio_session_referencing_missing_route(
         .await
         .unwrap();
     assert_eq!(route_id, route_kept.then_some(route.id));
+}
+
+#[rstest]
+#[tokio::test]
+async fn delete_user_with_referencing_rows(#[future(awt)] mut ctx: TestContext) {
+    let mut db = ctx.db_pool.get().await.unwrap();
+    let movement = movement(Some(TEST_USER.id));
+    MovementDb::create(&movement, &mut db).await.unwrap();
+    let route = route(TEST_USER.id);
+    RouteDb::create(&route, &mut db).await.unwrap();
+    let cardio_session = CardioSession {
+        route_id: Some(route.id),
+        ..cardio_session(TEST_USER.id, movement.id)
+    };
+    CardioSessionDb::create(&cardio_session, &mut db)
+        .await
+        .unwrap();
+    let strength_session = StrengthSession {
+        id: StrengthSessionId(rnd()),
+        user_id: TEST_USER.id,
+        datetime: Utc::now(),
+        movement_id: movement.id,
+        interval: None,
+        comments: None,
+        deleted: false,
+    };
+    StrengthSessionDb::create(&strength_session, &mut db)
+        .await
+        .unwrap();
+    let strength_set = StrengthSet {
+        id: StrengthSetId(rnd()),
+        user_id: TEST_USER.id,
+        strength_session_id: strength_session.id,
+        set_number: 0,
+        count: 1,
+        weight: None,
+        deleted: false,
+    };
+    StrengthSetDb::create(&strength_set, &mut db).await.unwrap();
+    let metcon = Metcon {
+        id: MetconId(rnd()),
+        user_id: Some(TEST_USER.id),
+        name: format!("metcon{}", rnd()),
+        metcon_type: MetconType::ForTime,
+        rounds: Some(1),
+        timecap: None,
+        description: None,
+        deleted: false,
+    };
+    MetconDb::create(&metcon, &mut db).await.unwrap();
+    let metcon_movement = MetconMovement {
+        id: MetconMovementId(rnd()),
+        user_id: Some(TEST_USER.id),
+        metcon_id: metcon.id,
+        movement_id: movement.id,
+        distance_unit: None,
+        movement_number: 0,
+        count: 1,
+        male_weight: None,
+        female_weight: None,
+        deleted: false,
+    };
+    MetconMovementDb::create(&metcon_movement, &mut db)
+        .await
+        .unwrap();
+    drop(db);
+
+    let header = auth_header(&TEST_USER.username, &TEST_USER.password);
+    let response = request(
+        &mut ctx.router,
+        Request::delete(route_max_version("", USER, None))
+            .header(header.0, header.1)
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    // also no archived rows, whose ids a new account could not use otherwise
+    let mut db = ctx.db_pool.get().await.unwrap();
+    let sets = StrengthSetDb::get_by_user(TEST_USER.id, &mut db)
+        .await
+        .unwrap();
+    let metcon_movements = MetconMovementDb::get_by_user(TEST_USER.id, &mut db)
+        .await
+        .unwrap();
+    assert_eq!(sets.len(), 0);
+    assert!(
+        !metcon_movements
+            .iter()
+            .any(|metcon_movement| metcon_movement.user_id == Some(TEST_USER.id))
+    );
 }
 
 #[rstest]
