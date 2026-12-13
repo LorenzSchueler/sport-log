@@ -32,7 +32,7 @@ use sport_log_types::{
     Movement, MovementDimension, MovementId, Platform, PlatformCredential, PlatformCredentialId,
     PlatformId, Route, RouteId, StrengthSession, StrengthSessionId, StrengthSet, StrengthSetId,
     User, UserId,
-    schema::{action_provider, cardio_session, platform},
+    schema::{action_provider, cardio_session, platform, strength_session},
     uri::{
         ACCOUNT_DATA, ADM_PLATFORM, AP_ACTION_PROVIDER, AP_PLATFORM, CARDIO_SESSION, DIARY, USER,
         route_max_version,
@@ -521,9 +521,18 @@ async fn ap_as_user_ap_auth_no_event(
     #[case] action_event: Option<ActionEvent>,
 ) {
     if let Some(action_event) = action_event {
-        ActionEventDb::create(&action_event, &mut ctx.db_pool.get().await.unwrap())
-            .await
-            .unwrap();
+        let mut db = ctx.db_pool.get().await.unwrap();
+        // created live and then updated, since an event created deleted is not stored
+        ActionEventDb::create(
+            &ActionEvent {
+                deleted: false,
+                ..action_event.clone()
+            },
+            &mut db,
+        )
+        .await
+        .unwrap();
+        ActionEventDb::update(&action_event, &mut db).await.unwrap();
     }
 
     let response = request_with_auth(
@@ -589,6 +598,44 @@ async fn request_authorization(
     }
 }
 
+// a session deleted before its first sync
+#[rstest]
+#[tokio::test]
+async fn create_deleted_strength_session_with_deleted_set(#[future(awt)] ctx: TestContext) {
+    let mut db = ctx.db_pool.get().await.unwrap();
+    let movement = movement(Some(TEST_USER.id));
+    MovementDb::create(&movement, &mut db).await.unwrap();
+    let session = StrengthSession {
+        id: StrengthSessionId(rnd()),
+        user_id: TEST_USER.id,
+        datetime: Utc::now(),
+        movement_id: movement.id,
+        interval: None,
+        comments: None,
+        deleted: true,
+    };
+    let set = StrengthSet {
+        id: StrengthSetId(rnd()),
+        user_id: TEST_USER.id,
+        strength_session_id: session.id,
+        set_number: 0,
+        count: 1,
+        weight: None,
+        deleted: true,
+    };
+
+    StrengthSessionDb::create(&session, &mut db).await.unwrap();
+    StrengthSetDb::create(&set, &mut db).await.unwrap();
+
+    // includes the archived rows, since the archive table inherits from the table
+    let stored: i64 = strength_session::table
+        .find(session.id)
+        .count()
+        .get_result(&mut db)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0);
+}
 #[rstest]
 #[tokio::test]
 async fn request_gzip(#[future(awt)] mut ctx: TestContext) {

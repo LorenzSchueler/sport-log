@@ -18,6 +18,7 @@ All tables that can be modified by users have the fields `sync_status` (an `inte
 - On the server, each modifiable table has an associated archive table that inherits all fields from the original table.
   When an entry is soft-deleted, it is moved to the archive table via triggers.
   This effectively hard-deletes the entry from the original table, causing cascading deletes.
+  The server does not store a created entry that is deleted already, since no other device has it, so that its deleted children do not fail their foreign key to an archived entry.
   All unique indices only exist for the original table, so that new entries cannot clash with deleted ones.
   This idea was taken from [stackoverflow](https://stackoverflow.com/questions/506432/cascading-soft-delete).
 - On the client side, there are no hard deletes (since deleting a user account results in the entire database being dropped).

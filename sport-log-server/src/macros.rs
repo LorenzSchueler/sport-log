@@ -3,6 +3,7 @@ use derive_deftly::define_derive_deftly;
 define_derive_deftly! {
     Create:
 
+    // a row that is deleted already is skipped, since no other device has it
     impl crate::db::Create for crate::db::$ttype {
         async fn create(
             value: &Self::Type,
@@ -11,6 +12,9 @@ define_derive_deftly! {
             use crate::db::Db;
             use diesel_async::RunQueryDsl;
 
+            if value.deleted {
+                return Ok(0);
+            }
             diesel::insert_into(Self::table())
                 .values(value)
                 .execute(db)
@@ -24,8 +28,12 @@ define_derive_deftly! {
             use crate::db::Db;
             use diesel_async::RunQueryDsl;
 
+            let live: Vec<_> = values.iter().filter(|value| !value.deleted).collect();
+            if live.is_empty() {
+                return Ok(0);
+            }
             diesel::insert_into(Self::table())
-                .values(values)
+                .values(live)
                 .execute(db)
                 .await
         }
