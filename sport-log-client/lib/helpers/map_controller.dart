@@ -70,6 +70,14 @@ class MapController {
   /// The default maximum pitch of Mapbox.
   static const double _maxPitch = 85;
 
+  /// Austria, where Mapterhorn has high resolution elevation data.
+  static const _austria = LatLngBounds(
+    north: 49.1,
+    south: 46.3,
+    east: 17.2,
+    west: 9.5,
+  );
+
   Future<LatLng?> get center async {
     final point = (await _controller?.getCameraState())?.center;
     if (point == null) {
@@ -362,23 +370,53 @@ class MapController {
 
   Future<String?> getStyle() async => await _controller?.getStyleURI();
 
-  Future<void> _addTerrainSource(String sourceId) async {
-    if (!(await _sourceExists(sourceId) ?? true)) {
+  /// Adds the source of the elevation data at [latLng] unless it exists and
+  /// returns its id, which is [sourceId] followed by the name of the data.
+  ///
+  /// Uses Mapterhorn within [_austria], where it has data with a resolution of
+  /// up to 1 m, and Mapbox elsewhere, where Mapterhorn often has only 30 m.
+  Future<String> _addTerrainSource(String sourceId, LatLng latLng) async {
+    final mapterhorn = _austria.contains(latLng);
+    final id = "$sourceId-${mapterhorn ? "mapterhorn" : "mapbox"}";
+    if (!(await _sourceExists(id) ?? true)) {
       await _addSource(
-        RasterDemSource(
-          id: sourceId,
-          url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
-        ),
+        mapterhorn
+            ? RasterDemSource(
+                id: id,
+                tiles: ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],
+                encoding: Encoding.TERRARIUM,
+                tileSize: 512,
+                // tiles beyond the resolution of the data are missing and
+                // replaced by their parent tile
+                maxzoom: 18,
+              )
+            : RasterDemSource(
+                id: id,
+                url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
+              ),
       );
+    }
+    return id;
+  }
+
+  /// Uses the elevation data at [latLng] for the terrain.
+  Future<void> _setTerrainSource(String sourceId, LatLng latLng) async {
+    final id = await _addTerrainSource(sourceId, latLng);
+    final source = await _controller?.getStyleTerrainProperty("source");
+    if (source?.value != id) {
+      await _controller?.setStyleTerrain(jsonEncode({"source": id}));
     }
   }
 
   Future<void> enableHillshade(String sourceId, String layerId) async {
-    await _addTerrainSource(sourceId);
+    final center = await this.center;
+    if (center == null) {
+      return;
+    }
     await _addLayer(
       HillshadeLayer(
         id: layerId,
-        sourceId: sourceId,
+        sourceId: await _addTerrainSource(sourceId, center),
         hillshadeShadowColor: 0x404040,
         hillshadeHighlightColor: 0x404040,
       ),
@@ -410,8 +448,11 @@ class MapController {
   Future<bool> layerEnabled(String layerId) => _layerExists(layerId);
 
   Future<void> enableTerrain(String sourceId, double initPitch) async {
-    await _addTerrainSource(sourceId);
-    await _controller?.setStyleTerrain(jsonEncode({"source": sourceId}));
+    final center = await this.center;
+    if (center == null) {
+      return;
+    }
+    await _setTerrainSource(sourceId, center);
     await _controller?.setBounds(CameraBoundsOptions(maxPitch: _maxPitch));
     final currentPitch = await pitch;
     if (currentPitch != null) {
@@ -506,6 +547,8 @@ class MapController {
 class ElevationMapController {
   const ElevationMapController(this._mapController);
 
+  static const terrainSourceId = "elevation-terrain-source";
+
   final MapController _mapController;
   MapboxMap? get _controller => _mapController._controller;
 
@@ -515,6 +558,7 @@ class ElevationMapController {
       return null;
     }
     await _mapController.setCenter(latLng);
+    await _mapController._setTerrainSource(terrainSourceId, latLng);
     double? elevation;
     for (var attempt = 0; attempt < 8; attempt++) {
       elevation = await _controller?.getElevation(latLng.toPoint());

@@ -27,7 +27,7 @@ class LocationUtils extends ChangeNotifier {
       enableWakeLock: true,
     ),
     // without it geolocator reports 0 satellites;
-    // it also aligns the elevation with the Mapbox elevation (above sea level)
+    // it also aligns the elevation with the elevation of the map (above sea level)
     useMSLAltitude: true,
   );
 

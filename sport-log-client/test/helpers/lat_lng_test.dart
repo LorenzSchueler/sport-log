@@ -226,4 +226,22 @@ void main() {
   test("center lies midway between the edges", () {
     expect(bounds.center, const LatLng(lat: 47.5, lng: 11.5));
   });
+
+  group("contains", () {
+    final cases = {
+      "is true for a point inside": (lat: 47.5, lng: 11.5, expected: true),
+      "is true for a corner": (lat: 48.0, lng: 12.0, expected: true),
+      "is false north of the bounds": (lat: 48.1, lng: 11.5, expected: false),
+      "is false south of the bounds": (lat: 46.9, lng: 11.5, expected: false),
+      "is false east of the bounds": (lat: 47.5, lng: 12.1, expected: false),
+      "is false west of the bounds": (lat: 47.5, lng: 10.9, expected: false),
+    };
+
+    for (final MapEntry(key: name, value: (:lat, :lng, :expected))
+        in cases.entries) {
+      test(name, () {
+        expect(bounds.contains(LatLng(lat: lat, lng: lng)), expected);
+      });
+    }
+  });
 }

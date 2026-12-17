@@ -312,7 +312,7 @@ class TrackingUtils extends ChangeNotifier {
         "accuracy: ${location.accuracy.round()} m\n"
         "satellites: ${location.satellites}\n"
         "elevation GPS: ${location.elevation.round()} m\n"
-        "elevation Mbx: ${elevation?.round()} m\n"
+        "elevation map: ${elevation?.round()} m\n"
         "points:      ${track.length}";
   }
 }

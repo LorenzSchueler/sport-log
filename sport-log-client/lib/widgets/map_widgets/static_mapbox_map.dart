@@ -79,7 +79,10 @@ class ElevationMap extends StatelessWidget {
       child: StaticMapboxMap(
         onMapCreated: (mapController) async {
           await mapController.setZoom(15);
-          await mapController.enableTerrain("elevation-terrain-source", 0);
+          await mapController.enableTerrain(
+            ElevationMapController.terrainSourceId,
+            0,
+          );
           onMapCreated(ElevationMapController(mapController));
         },
       ),

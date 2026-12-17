@@ -81,6 +81,15 @@ class AboutPage extends StatelessWidget {
                 itemCount: _Contributor.all.length,
               ),
             ),
+            EditTile(
+              leading: AppIcons.mountains,
+              caption: "Elevation Data",
+              child: const Text("© Mapterhorn"),
+              onTap: () => launchUrl(
+                Uri.parse("https://mapterhorn.com/attribution"),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
           ],
         ),
       ),

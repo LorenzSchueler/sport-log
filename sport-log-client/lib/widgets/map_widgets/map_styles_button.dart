@@ -108,7 +108,7 @@ abstract class _MapOption {
 class _HillshadeOption extends _MapOption {
   const _HillshadeOption();
 
-  static const _terrainSourceId = "mapbox-terrain-dem-v1-hillshade";
+  static const _terrainSourceId = "hillshade-terrain-source";
   static const _hillshadeLayerId = "hillshade-layer";
 
   @override
@@ -152,7 +152,7 @@ class _SlopeOption extends _MapOption {
 class _TerrainOption extends _MapOption {
   const _TerrainOption();
 
-  static const _terrainSourceId = "mapbox-terrain-dem-v1-3d";
+  static const _terrainSourceId = "3d-terrain-source";
   static const _pitch = 60.0;
 
   @override

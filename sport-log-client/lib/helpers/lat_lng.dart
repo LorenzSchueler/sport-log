@@ -210,4 +210,10 @@ class LatLngBounds {
   );
 
   LatLng get center => LatLng(lat: (north + south) / 2, lng: (east + west) / 2);
+
+  bool contains(LatLng latLng) =>
+      latLng.lat <= north &&
+      latLng.lat >= south &&
+      latLng.lng <= east &&
+      latLng.lng >= west;
 }
