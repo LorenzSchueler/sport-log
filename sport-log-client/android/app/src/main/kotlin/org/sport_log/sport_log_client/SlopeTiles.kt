@@ -3,12 +3,8 @@ package org.sport_log.sport_log_client
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.mapbox.bindgen.ExpectedFactory
-import com.mapbox.common.HttpRequest
-import com.mapbox.common.HttpRequestOrResponse
 import com.mapbox.common.HttpResponse
 import com.mapbox.common.HttpResponseData
-import com.mapbox.common.HttpServiceInterceptorInterface
-import com.mapbox.common.HttpServiceInterceptorRequestContinuation
 import com.mapbox.common.HttpServiceInterceptorResponseContinuation
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -23,13 +19,8 @@ import kotlin.math.tan
  * Turns the Terrarium elevation tiles of Mapterhorn that `MapController.enableSlope` requests into
  * PNG tiles that color the slope in the classes of `SlopeLegend`.
  */
-class SlopeTiles : HttpServiceInterceptorInterface {
-    override fun onRequest(
-        request: HttpRequest,
-        continuation: HttpServiceInterceptorRequestContinuation,
-    ) = continuation.run(HttpRequestOrResponse(request))
-
-    override fun onResponse(
+class SlopeTiles {
+    fun onResponse(
         response: HttpResponse,
         continuation: HttpServiceInterceptorResponseContinuation,
     ) {
