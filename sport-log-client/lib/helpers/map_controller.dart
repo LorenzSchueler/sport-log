@@ -70,7 +70,8 @@ class MapController {
   /// The default maximum pitch of Mapbox.
   static const double _maxPitch = 85;
 
-  /// Austria, where Mapterhorn has high resolution elevation data.
+  /// Austria, where basemap.at has its aerial imagery and Mapterhorn has high
+  /// resolution elevation data.
   static const _austria = LatLngBounds(
     north: 49.1,
     south: 46.3,
@@ -370,6 +371,34 @@ class MapController {
 
   Future<String?> getStyle() async => await _controller?.getStyleURI();
 
+  /// Adds the aerial imagery of basemap.at directly above the Mapbox satellite
+  /// imagery, which remains visible where no tiles of basemap.at load.
+  ///
+  /// basemap.at fills the area outside of Austria with white, so
+  /// `AustrianAerialImageryFilter` on Android answers the requests for tiles
+  /// that the aerial imagery does not cover with 404.
+  Future<void> addAustrianAerialImagery() async {
+    const sourceId = "austrian-aerial-imagery-source";
+    await _addSource(
+      RasterSource(
+        id: sourceId,
+        tiles: [
+          "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
+        ],
+        // the tiles have 256 px; 128 loads them one zoom level deeper to match
+        // the 512 px tiles of the Mapbox imagery on high density screens
+        tileSize: 128,
+        bounds: [_austria.west, _austria.south, _austria.east, _austria.north],
+        maxzoom: 19,
+      ),
+    );
+    await _addLayer(
+      RasterLayer(id: "austrian-aerial-imagery-layer", sourceId: sourceId),
+      // the Mapbox imagery of MapStyle.satelliteStreetsWithPaths
+      LayerPosition(above: "satellite"),
+    );
+  }
+
   /// Adds the source of the elevation data at [latLng] unless it exists and
   /// returns its id, which is [sourceId] followed by the name of the data.
   ///
@@ -490,8 +519,8 @@ class MapController {
   Future<bool> _layerExists(String layerId) async =>
       await _controller?.styleLayerExists(layerId) ?? false;
 
-  Future<void> _addLayer(Layer layer) async =>
-      await _controller?.addLayer(layer);
+  Future<void> _addLayer(Layer layer, [LayerPosition? position]) async =>
+      await _controller?.addLayer(layer, position);
 
   Future<void> _removeLayer(String layerId) async =>
       await _controller?.removeStyleLayer(layerId);

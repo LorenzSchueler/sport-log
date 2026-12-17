@@ -210,6 +210,9 @@ class _MapStylesBottomSheetState extends State<MapStylesBottomSheet> {
     await _lock.synchronized(() async {
       await _applyOptions({});
       await widget.mapController.setStyle(style.first.url);
+      if (style.first == MapStyle.satelliteStreetsWithPaths) {
+        await widget.mapController.addAustrianAerialImagery();
+      }
     });
   }
 

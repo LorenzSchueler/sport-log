@@ -82,6 +82,42 @@ class AboutPage extends StatelessWidget {
               ),
             ),
             EditTile(
+              leading: AppIcons.map,
+              caption: "Maps",
+              unboundedHeight: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 5,
+                children: [
+                  // the attribution of the Mapbox styles, which the maps hide
+                  for (final (credit, url) in const [
+                    ("© Mapbox", "https://www.mapbox.com/about/maps"),
+                    (
+                      "© OpenStreetMap",
+                      "https://www.openstreetmap.org/copyright/",
+                    ),
+                    ("© Maxar", "https://www.maxar.com/"),
+                  ])
+                    GestureDetector(
+                      child: Text(credit),
+                      onTap: () => launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            EditTile(
+              leading: AppIcons.satellite,
+              caption: "Aerial Imagery",
+              child: const Text("Datenquelle: basemap.at"),
+              onTap: () => launchUrl(
+                Uri.parse("https://www.basemap.at"),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+            EditTile(
               leading: AppIcons.mountains,
               caption: "Elevation Data",
               child: const Text("© Mapterhorn"),
