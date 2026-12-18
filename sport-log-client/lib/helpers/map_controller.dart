@@ -40,6 +40,11 @@ class MapController {
     if (!context.mounted) {
       return null;
     }
+    // tilting only in 3D; enableTerrain lifts the limit
+    await mapboxMap.setBounds(CameraBoundsOptions(maxPitch: 0));
+    if (!context.mounted) {
+      return null;
+    }
     return MapController._(
       MountedWrapper(mapboxMap, context),
       MountedWrapper(lineManager, context),
@@ -61,6 +66,9 @@ class MapController {
   static const double _markerRadius = 8;
   static const double _gpsMarkerRadius = 20;
   static const double _noGpsMarkerRadius = 50;
+
+  /// The default maximum pitch of Mapbox.
+  static const double _maxPitch = 85;
 
   Future<LatLng?> get center async {
     final point = (await _controller?.getCameraState())?.center;
@@ -404,6 +412,7 @@ class MapController {
   Future<void> enableTerrain(String sourceId, double initPitch) async {
     await _addTerrainSource(sourceId);
     await _controller?.setStyleTerrain(jsonEncode({"source": sourceId}));
+    await _controller?.setBounds(CameraBoundsOptions(maxPitch: _maxPitch));
     final currentPitch = await pitch;
     if (currentPitch != null) {
       await _animatePitchBy(initPitch - currentPitch);
@@ -412,10 +421,7 @@ class MapController {
 
   Future<void> disableTerrain() async {
     await _controller?.removeStyleTerrain();
-    final currentPitch = await pitch;
-    if (currentPitch != null) {
-      await _animatePitchBy(-currentPitch);
-    }
+    await _controller?.setBounds(CameraBoundsOptions(maxPitch: 0));
   }
 
   Future<bool> terrainEnabled() async {
