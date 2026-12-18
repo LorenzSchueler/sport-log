@@ -55,9 +55,14 @@ enum MapStyle {
 }
 
 class MapStylesButton extends StatelessWidget {
-  const MapStylesButton({required this.mapController, super.key});
+  const MapStylesButton({
+    required this.mapController,
+    this.onSlopeToggle,
+    super.key,
+  });
 
   final MapController mapController;
+  final void Function(bool)? onSlopeToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -66,16 +71,25 @@ class MapStylesButton extends StatelessWidget {
       child: const Icon(AppIcons.layers),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
-        builder: (_) => MapStylesBottomSheet(mapController: mapController),
+        builder: (_) => MapStylesBottomSheet(
+          mapController: mapController,
+          onSlopeToggle: onSlopeToggle,
+        ),
       ),
     );
   }
 }
 
 class MapStylesBottomSheet extends StatefulWidget {
-  const MapStylesBottomSheet({required this.mapController, super.key});
+  const MapStylesBottomSheet({
+    required this.mapController,
+    this.onSlopeToggle,
+    super.key,
+  });
 
   final MapController mapController;
+
+  final void Function(bool)? onSlopeToggle;
 
   @override
   State<MapStylesBottomSheet> createState() => _MapStylesBottomSheetState();
@@ -225,6 +239,7 @@ class _MapStylesBottomSheetState extends State<MapStylesBottomSheet> {
         await option.enable(widget.mapController);
       }
     }
+    widget.onSlopeToggle?.call(options.contains(const _SlopeOption()));
   }
 
   @override

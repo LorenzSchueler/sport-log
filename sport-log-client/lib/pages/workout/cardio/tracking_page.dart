@@ -82,29 +82,24 @@ class CardioTrackingPage extends StatelessWidget {
                       ],
                     ),
                   Expanded(
-                    child: Stack(
-                      children: [
-                        MapboxMapWrapper(
-                          showFullscreenButton: true,
-                          showMapStylesButton: true,
-                          showSelectRouteButton: false,
-                          showSetNorthButton: true,
-                          showZoomButtons: true,
-                          showCurrentLocationButton: false,
-                          showCenterLocationButtonWhenEnabled: true,
-                          showCenterLocationButtonAlways: true,
-                          showAddLocationButton: false,
-                          onFullscreenToggle: fullscreen.setState,
-                          onCenterLocationToggle:
-                              trackingUtils.setCenterLocation,
-                          initialMapPosition: LatLngZoom(
-                            latLng: context.read<Settings>().lastGpsLatLng,
-                            zoom: 15,
-                          ),
-                          onMapCreated: trackingUtils.onMapCreated,
-                        ),
-                        Positioned(top: 15, left: 15, child: _CadenceButton()),
-                      ],
+                    child: MapboxMapWrapper(
+                      showFullscreenButton: true,
+                      showMapStylesButton: true,
+                      showSelectRouteButton: false,
+                      showSetNorthButton: true,
+                      showZoomButtons: true,
+                      showCurrentLocationButton: false,
+                      showCenterLocationButtonWhenEnabled: true,
+                      showCenterLocationButtonAlways: true,
+                      showAddLocationButton: false,
+                      topLeftOverlay: _CadenceButton(),
+                      onFullscreenToggle: fullscreen.setState,
+                      onCenterLocationToggle: trackingUtils.setCenterLocation,
+                      initialMapPosition: LatLngZoom(
+                        latLng: context.read<Settings>().lastGpsLatLng,
+                        zoom: 15,
+                      ),
+                      onMapCreated: trackingUtils.onMapCreated,
                     ),
                   ),
                   ElevationMap(

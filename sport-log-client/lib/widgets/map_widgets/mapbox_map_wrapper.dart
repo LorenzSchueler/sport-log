@@ -16,6 +16,7 @@ import 'package:sport_log/widgets/map_widgets/map_ready_callback.dart';
 import 'package:sport_log/widgets/map_widgets/map_styles_button.dart';
 import 'package:sport_log/widgets/map_widgets/select_route_button.dart';
 import 'package:sport_log/widgets/map_widgets/set_north_button.dart';
+import 'package:sport_log/widgets/map_widgets/slope_legend.dart';
 import 'package:sport_log/widgets/map_widgets/toggle_center_location_button.dart';
 import 'package:sport_log/widgets/map_widgets/toggle_fullscreen_button.dart';
 import 'package:sport_log/widgets/map_widgets/zoom_map_button.dart';
@@ -34,6 +35,7 @@ class MapboxMapWrapper extends StatefulWidget {
     required this.showAddLocationButton,
     this.showOverlays = true,
     this.buttonTopOffset = 0,
+    this.topLeftOverlay,
     this.onFullscreenToggle,
     this.onCenterLocationToggle,
     this.initStyleUri = MapStyle.outdoorConst,
@@ -60,6 +62,9 @@ class MapboxMapWrapper extends StatefulWidget {
   final bool showAddLocationButton;
   final bool showOverlays;
   final int buttonTopOffset;
+
+  /// Shown in the top left corner above the slope legend.
+  final Widget? topLeftOverlay;
 
   final void Function(bool)? onFullscreenToggle;
   final void Function(bool)? onCenterLocationToggle;
@@ -110,6 +115,7 @@ class _MapboxMapWrapperState extends State<MapboxMapWrapper> {
   // this can not be a BoolToggle because we a pointer to that the callback in CurrentLocationButton sees the update
   final Pointer<bool> _centerLocation = Pointer(true);
   Route? _selectedRoute;
+  bool _slopeEnabled = false;
 
   final NullablePointer<List<CircleAnnotation>> _currentLocationMarker =
       NullablePointer.nullPointer();
@@ -196,6 +202,21 @@ class _MapboxMapWrapperState extends State<MapboxMapWrapper> {
             zoom: data.cameraState.zoom,
           ),
         ),
+        if (widget.showOverlays)
+          Positioned(
+            top: widget.buttonTopOffset + 15,
+            left: 15,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.topLeftOverlay != null) ...[
+                  widget.topLeftOverlay!,
+                  Defaults.sizedBox.vertical.normal,
+                ],
+                if (_slopeEnabled) const SlopeLegend(),
+              ],
+            ),
+          ),
         if (_mapController != null && widget.showOverlays)
           Positioned(
             top: widget.buttonTopOffset + 15,
@@ -210,7 +231,14 @@ class _MapboxMapWrapperState extends State<MapboxMapWrapper> {
                     Defaults.sizedBox.vertical.normal,
                   ],
                   if (widget.showMapStylesButton) ...[
-                    MapStylesButton(mapController: _mapController!),
+                    MapStylesButton(
+                      mapController: _mapController!,
+                      onSlopeToggle: (slope) {
+                        if (mounted) {
+                          setState(() => _slopeEnabled = slope);
+                        }
+                      },
+                    ),
                     Defaults.sizedBox.vertical.normal,
                   ],
                   if (widget.showSelectRouteButton) ...[
