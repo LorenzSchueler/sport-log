@@ -83,4 +83,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // the HTTP interceptor of the Mapbox SDK, which mapbox_maps_flutter provides at runtime
+    compileOnly("com.mapbox.common:common-ndk27:24.37.0")
 }
