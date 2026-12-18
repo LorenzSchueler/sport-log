@@ -128,17 +128,11 @@ class _SlopeOption extends _MapOption {
   const _SlopeOption();
 
   static const _slopeSourceId = "slope-source";
-  static const _slopeSourceUrl = 'mapbox://hi-ker.central-alps-slope';
   static const _slopeLayerId = "slope-layer";
 
   @override
-  Future<void> enable(MapController mapController) => mapController.enableLayer(
-    _slopeSourceId,
-    _slopeSourceUrl,
-    _slopeLayerId,
-    opacity: 0.4,
-    minZoom: 10,
-  );
+  Future<void> enable(MapController mapController) =>
+      mapController.enableSlope(_slopeSourceId, _slopeLayerId);
 
   @override
   Future<void> disable(MapController mapController) =>

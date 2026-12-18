@@ -423,22 +423,33 @@ class MapController {
     );
   }
 
-  Future<void> enableLayer(
-    String sourceId,
-    String sourceUrl,
-    String layerId, {
-    double? opacity,
-    double? minZoom,
-  }) async {
+  /// Adds the slope within [_austria] in the classes of `SlopeLegend`, which
+  /// `SlopeTiles` on Android computes from the elevation data of Mapterhorn.
+  Future<void> enableSlope(String sourceId, String layerId) async {
     if (!(await _sourceExists(sourceId) ?? true)) {
-      await _addSource(RasterSource(id: sourceId, url: sourceUrl));
+      await _addSource(
+        RasterSource(
+          id: sourceId,
+          // the fragment marks the requests for SlopeTiles and is not sent
+          tiles: ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp#slope"],
+          tileSize: 512,
+          bounds: [
+            _austria.west,
+            _austria.south,
+            _austria.east,
+            _austria.north,
+          ],
+          // as in _addTerrainSource
+          maxzoom: 18,
+        ),
+      );
     }
     await _addLayer(
       RasterLayer(
         id: layerId,
         sourceId: sourceId,
-        rasterOpacity: opacity,
-        minZoom: minZoom,
+        rasterOpacity: 0.4,
+        minZoom: 10,
       ),
     );
   }
