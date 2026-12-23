@@ -428,6 +428,25 @@ class CardioSession extends AtomicEntity {
       other.track != null &&
       track!.similarTo(other.track!);
 
+  /// Ids of the sessions with the highest speed among this one and [similar].
+  ///
+  /// Empty if fewer than two sessions have a speed, since there is no fastest
+  /// session without a competitor.
+  Set<Int64> fastestSessionIds(List<CardioSession> similar) {
+    final sessions = [
+      this,
+      ...similar,
+    ].where((session) => session.speed != null).toList();
+    if (sessions.length < 2) {
+      return {};
+    }
+    final maxSpeed = sessions.map((session) => session.speed!).max;
+    return {
+      for (final session in sessions)
+        if (session.speed == maxSpeed) session.id,
+    };
+  }
+
   @override
   Map<String, dynamic> toJson() => _$CardioSessionToJson(this);
 

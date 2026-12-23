@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:collection/collection.dart';
+import 'package:fixnum/fixnum.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' hide Position;
 import 'package:material_ui/material_ui.dart' hide Route, Split;
 import 'package:sport_log/data_provider/data_providers/cardio_data_provider.dart';
@@ -115,6 +116,7 @@ class _CardioDetailsPageState extends State<CardioDetailsPage>
   );
 
   List<CardioSession>? _similarSessions;
+  Set<Int64> _fastestSessionIds = {};
 
   List<Split>? _splits;
 
@@ -203,6 +205,7 @@ class _CardioDetailsPageState extends State<CardioDetailsPage>
         setState(() {
           _cardioSessionDescription = returnObj.payload;
           _similarSessions = null;
+          _fastestSessionIds = {};
           _splits = null;
           _elevationLine = _getElevationLine();
           _speedLine = _getSpeedLine();
@@ -224,6 +227,8 @@ class _CardioDetailsPageState extends State<CardioDetailsPage>
     if (mounted) {
       setState(() {
         _similarSessions = similarSessions;
+        _fastestSessionIds = _cardioSessionDescription.cardioSession
+            .fastestSessionIds(similarSessions);
       });
     }
   }
@@ -487,6 +492,9 @@ class _CardioDetailsPageState extends State<CardioDetailsPage>
                         children: [
                           _SimilarCardioSessionCard.current(
                             session: _cardioSessionDescription.cardioSession,
+                            isFastest: _fastestSessionIds.contains(
+                              _cardioSessionDescription.cardioSession.id,
+                            ),
                           ),
                           Defaults.sizedBox.vertical.normal,
                         ],
@@ -518,6 +526,9 @@ class _CardioDetailsPageState extends State<CardioDetailsPage>
                                     final session = _similarSessions![index];
                                     return _SimilarCardioSessionCard(
                                       session: session,
+                                      isFastest: _fastestSessionIds.contains(
+                                        session.id,
+                                      ),
                                       sessionAnnotation:
                                           _similarSessionAnnotations[session],
                                       onShow: () => _showSession(session),
@@ -694,18 +705,22 @@ class _SplitsTable extends StatelessWidget {
 class _SimilarCardioSessionCard extends StatelessWidget {
   const _SimilarCardioSessionCard({
     required this.session,
+    required this.isFastest,
     required this.sessionAnnotation,
     required void Function() this.onShow,
     required void Function() this.onHide,
   }) : isCurrent = false;
 
-  const _SimilarCardioSessionCard.current({required this.session})
-    : sessionAnnotation = null,
-      onShow = null,
-      onHide = null,
-      isCurrent = true;
+  const _SimilarCardioSessionCard.current({
+    required this.session,
+    required this.isFastest,
+  }) : sessionAnnotation = null,
+       onShow = null,
+       onHide = null,
+       isCurrent = true;
 
   final CardioSession session;
+  final bool isFastest;
   final _SimilarSessionAnnotation? sessionAnnotation;
   final void Function()? onShow;
   final void Function()? onHide;
@@ -724,9 +739,23 @@ class _SimilarCardioSessionCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    session.datetime.humanDateTime,
-                    style: const TextStyle(fontSize: 20),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          session.datetime.humanDateTime,
+                          style: const TextStyle(fontSize: 20),
+                        ),
+                      ),
+                      if (isFastest) ...[
+                        Defaults.sizedBox.horizontal.small,
+                        const Icon(
+                          AppIcons.medal,
+                          color: Colors.orange,
+                          size: 20,
+                        ),
+                      ],
+                    ],
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
