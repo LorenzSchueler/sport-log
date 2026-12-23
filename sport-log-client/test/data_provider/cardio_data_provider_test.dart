@@ -104,4 +104,59 @@ void main() {
       expect(notified, expectedNotified);
     });
   }
+
+  test('getSimilarCardioSessions returns full sessions with a similar track, newest first', () async {
+    final running = Movement.defaultValue()..name = 'running';
+    final hiking = Movement.defaultValue()..name = 'hiking';
+    await MovementTable().createMultiple([running, hiking]);
+
+    /// Creates a session with points along the equator, 0.001° (~111 m) apart.
+    Future<CardioSession> createSession(
+      int day,
+      List<int>? steps, {
+      Movement? movement,
+      bool deleted = false,
+    }) async {
+      final session = CardioSession.defaultValue((movement ?? running).id)
+        ..datetime = DateTime(2026, 10, day)
+        ..deleted = deleted
+        ..track = steps
+            ?.map(
+              (step) => Position(
+                longitude: step / 1000,
+                latitude: 0,
+                elevation: 0,
+                distance: 0,
+                time: Duration.zero,
+              ),
+            )
+            .toList();
+      await CardioSessionTable().createSingle(session);
+      return session;
+    }
+
+    final current = await createSession(1, [0, 1, 2, 3]);
+    final older = await createSession(2, [0, 1, 2, 3]);
+    final newer = await createSession(3, [0, 1, 1, 2, 3]);
+    await createSession(4, [1, 2, 3]); // other start
+    await createSession(5, [0, 1, 2]); // other end
+    await createSession(6, [0, 3]); // other points in between
+    await createSession(7, []);
+    await createSession(8, null);
+    await createSession(9, [0, 1, 2, 3], movement: hiking);
+    await createSession(10, [0, 1, 2, 3], deleted: true);
+
+    final similar = await CardioSessionDataProvider().getSimilarCardioSessions(
+      CardioSessionDescription(
+        cardioSession: current,
+        route: null,
+        movement: running,
+      ),
+    );
+
+    expect(similar.map((s) => [s.id, s.track]), [
+      [newer.id, newer.track],
+      [older.id, older.track],
+    ]);
+  });
 }

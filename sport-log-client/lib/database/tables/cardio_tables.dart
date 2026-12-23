@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:sport_log/database/database.dart';
 import 'package:sport_log/database/table.dart';
 import 'package:sport_log/database/table_accessor.dart';
 import 'package:sport_log/database/tables/movement_table.dart';
+import 'package:sport_log/helpers/lat_lng.dart';
 import 'package:sport_log/helpers/result.dart';
+import 'package:sport_log/helpers/serialization/db_serialization.dart';
 import 'package:sport_log/models/cardio/all.dart';
 import 'package:sport_log/models/movement/movement.dart';
 
@@ -129,16 +133,41 @@ class CardioSessionTable extends TableAccessor<CardioSession> {
         return Ok(null);
       });
 
-  Future<List<CardioSession>> getByMovementWithTrackOrderDatetime({
-    Movement? movement,
-  }) async {
+  Future<List<(Int64, List<LatLng>)>> getTrackStartAndEndByMovement(
+    Movement movement,
+  ) async {
+    const start = "track_start";
+    const end = "track_end";
     final records = await database.query(
       tableName,
+      columns: [
+        Columns.id,
+        'substr(${Columns.track}, 1, ${Position.byteSize}) as $start',
+        'substr(${Columns.track}, -${Position.byteSize}) as $end',
+      ],
       where: TableAccessor.combineFilter([
         notDeleted,
         movementIdFilter(movement),
         withTrack,
       ]),
+    );
+    return records
+        .map(
+          (r) => (
+            Int64(r[Columns.id]! as int),
+            [
+              ...?DbPositionListConverter.mapToDart(r[start] as Uint8List?),
+              ...?DbPositionListConverter.mapToDart(r[end] as Uint8List?),
+            ].latLngs,
+          ),
+        )
+        .toList();
+  }
+
+  Future<List<CardioSession>> getByIds(Iterable<Int64> ids) async {
+    final records = await database.query(
+      tableName,
+      where: '${Columns.id} in (${ids.join(", ")})',
       orderBy: orderByDatetime,
     );
     return records.map(serde.fromDbRecord).toList();

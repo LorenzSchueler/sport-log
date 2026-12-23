@@ -6,6 +6,7 @@ import 'package:sport_log/data_provider/data_providers/movement_data_provider.da
 import 'package:sport_log/database/database.dart';
 import 'package:sport_log/database/tables/cardio_tables.dart';
 import 'package:sport_log/helpers/extensions/sort_extension.dart';
+import 'package:sport_log/helpers/lat_lng.dart';
 import 'package:sport_log/models/account_data/account_data.dart';
 import 'package:sport_log/models/cardio/all.dart';
 import 'package:sport_log/models/epoch/epoch_map.dart';
@@ -109,16 +110,24 @@ class CardioSessionDataProvider extends EntityDataProvider<CardioSession> {
     return result;
   }
 
+  /// Loads the full track only of the sessions whose first and last point are
+  /// close to the ones of this session.
   Future<List<CardioSession>> getSimilarCardioSessions(
     CardioSessionDescription cardioSessionDescription,
   ) async {
-    final all = await table.getByMovementWithTrackOrderDatetime(
-      movement: cardioSessionDescription.movement,
+    final session = cardioSessionDescription.cardioSession;
+    final track = session.track?.latLngs;
+    if (track == null) {
+      return [];
+    }
+    final startEnds = await table.getTrackStartAndEndByMovement(
+      cardioSessionDescription.movement,
     );
-    return all
-        .where((c) => cardioSessionDescription.cardioSession.similarTo(c))
-        .where((c) => cardioSessionDescription.cardioSession.id != c.id)
-        .toList();
+    final candidateIds = startEnds
+        .where((c) => c.$1 != session.id && track.similarStartAndEnd(c.$2))
+        .map((c) => c.$1);
+    final candidates = await table.getByIds(candidateIds);
+    return candidates.where(session.similarTo).toList();
   }
 
   Future<List<(Int64, DateTime, String?)>>

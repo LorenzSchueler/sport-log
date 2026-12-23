@@ -111,14 +111,16 @@ extension LatLngListExtension on List<LatLng> {
     return check(track1, track2) && check(track2, track1);
   }
 
-  bool similarTo(List<LatLng> other) {
-    const maxDistance = 50;
-    return isNotEmpty &&
-        other.isNotEmpty &&
-        first._fastDistanceTo(other.first) < maxDistance && // start
-        last._fastDistanceTo(other.last) < maxDistance && // end
-        _checkMaxDistance(maxDistance, this, other);
-  }
+  static const _maxDistance = 50; // in m
+
+  bool similarStartAndEnd(List<LatLng> other) =>
+      isNotEmpty &&
+      other.isNotEmpty &&
+      first._fastDistanceTo(other.first) < _maxDistance &&
+      last._fastDistanceTo(other.last) < _maxDistance;
+
+  bool similarTo(List<LatLng> other) =>
+      similarStartAndEnd(other) && _checkMaxDistance(_maxDistance, this, other);
 }
 
 extension LatLngIterExtension on Iterable<LatLng> {
