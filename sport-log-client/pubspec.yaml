@@ -65,6 +65,14 @@ dev_dependencies:
   jnigen: ^1.0.1
   json_serializable: ^6.3.0 # json
 
+dependency_overrides:
+  # 3.37.1 with the fix of mapbox-maps-flutter#1152
+  mapbox_maps_flutter_mobile:
+    git:
+      url: https://github.com/LorenzSchueler/mapbox-maps-flutter
+      ref: a0352d968883868ba38e1c56b9d8df0ba381ed6d
+      path: mapbox_maps_flutter_mobile
+
 icons_launcher:
   image_path: "../icon.png"
   android: true
