@@ -5,7 +5,6 @@ import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
 import 'package:sport_log/helpers/extensions/date_time_extension.dart';
 import 'package:sport_log/helpers/extensions/iterable_extension.dart';
-import 'package:sport_log/helpers/extensions/navigator_extension.dart';
 import 'package:sport_log/helpers/map_controller.dart';
 import 'package:sport_log/models/all.dart';
 import 'package:sport_log/pages/workout/cardio/cardio_chart.dart';
@@ -60,7 +59,7 @@ class CardioOverviewPage extends StatelessWidget {
                         focusNode: dataProvider.searchBar,
                         onChanged: (comment) => dataProvider.search = comment,
                       )
-                    : Text(dataProvider.selected?.name ?? "Cardio Sessions"),
+                    : Text(dataProvider.selected?.name ?? "Cardio"),
                 actions: [
                   IconButton(
                     onPressed: dataProvider.toggleSearch,
@@ -90,16 +89,15 @@ class CardioOverviewPage extends StatelessWidget {
                           : AppIcons.filter,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context).newBase(Routes.routeOverview),
-                    icon: const Icon(AppIcons.route),
-                  ),
                 ],
-                bottom: DateFilter(
-                  initialState: dataProvider.dateFilter,
-                  onFilterChanged: (dateFilter) =>
-                      dataProvider.dateFilter = dateFilter,
+                bottom: OverviewTabBar(
+                  tabs: OverviewTabBar.cardioTabs,
+                  selectedRoute: Routes.cardioOverview,
+                  dateFilter: DateFilter(
+                    initialState: dataProvider.dateFilter,
+                    onFilterChanged: (dateFilter) =>
+                        dataProvider.dateFilter = dateFilter,
+                  ),
                 ),
               ),
               body: Stack(

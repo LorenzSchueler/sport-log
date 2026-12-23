@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart' hide Route;
 import 'package:sport_log/data_provider/data_providers/cardio_data_provider.dart';
 import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
-import 'package:sport_log/helpers/extensions/navigator_extension.dart';
 import 'package:sport_log/helpers/map_controller.dart';
 import 'package:sport_log/models/cardio/all.dart';
 import 'package:sport_log/pages/workout/cardio/no_track.dart';
@@ -41,7 +40,7 @@ class RouteOverviewPage extends StatelessWidget {
                         focusNode: dataProvider.searchBar,
                         onChanged: (name) => dataProvider.search = name,
                       )
-                    : const Text("Routes"),
+                    : const Text("Cardio"),
                 actions: [
                   IconButton(
                     onPressed: dataProvider.toggleSearch,
@@ -49,12 +48,11 @@ class RouteOverviewPage extends StatelessWidget {
                       dataProvider.isSearch ? AppIcons.close : AppIcons.search,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context).newBase(Routes.cardioOverview),
-                    icon: const Icon(AppIcons.heartbeat),
-                  ),
                 ],
+                bottom: const OverviewTabBar(
+                  tabs: OverviewTabBar.cardioTabs,
+                  selectedRoute: Routes.routeOverview,
+                ),
               ),
               body: SyncRefreshIndicator(
                 child: dataProvider.entities.isEmpty

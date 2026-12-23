@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sport_log/data_provider/data_providers/metcon_data_provider.dart';
 import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
-import 'package:sport_log/helpers/extensions/navigator_extension.dart';
 import 'package:sport_log/models/metcon/all.dart';
 import 'package:sport_log/pages/workout/session_tab_utils.dart';
 import 'package:sport_log/routes.dart';
@@ -41,7 +40,7 @@ class MetconOverviewPage extends StatelessWidget {
                         focusNode: dataProvider.searchBar,
                         onChanged: (name) => dataProvider.search = name,
                       )
-                    : const Text("Metcons"),
+                    : const Text("Metcon"),
                 actions: [
                   IconButton(
                     onPressed: dataProvider.toggleSearch,
@@ -49,13 +48,11 @@ class MetconOverviewPage extends StatelessWidget {
                       dataProvider.isSearch ? AppIcons.close : AppIcons.search,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .newBase(Routes.metconSessionOverview),
-                    icon: const Icon(AppIcons.notes),
-                  ),
                 ],
+                bottom: const OverviewTabBar(
+                  tabs: OverviewTabBar.metconTabs,
+                  selectedRoute: Routes.metconOverview,
+                ),
               ),
               body: SyncRefreshIndicator(
                 child: dataProvider.entities.isEmpty

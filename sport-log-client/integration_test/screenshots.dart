@@ -105,8 +105,6 @@ final backButton = find.byType(BackButton);
 Finder iconButton(IconData icon) =>
     find.ancestor(of: find.byIcon(icon), matching: find.byType(IconButton));
 final menuButton = iconButton(Icons.menu);
-final routeButton = iconButton(AppIcons.route);
-final metconButton = iconButton(AppIcons.notes);
 final editButton = iconButton(AppIcons.edit);
 final cutButton = iconButton(AppIcons.cut);
 final elevationButton = iconButton(AppIcons.trendingUp);
@@ -130,6 +128,11 @@ final metconScores = find.descendant(
   ),
   matching: find.byType(Text),
 );
+
+Finder tab(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Tab));
+final metconsTab = tab("Metcons");
+final routesTab = tab("Routes");
 
 Finder navItem(String text) => find.ancestor(
   of: find.text(text),
@@ -368,7 +371,7 @@ void main() {
     await screenshot(tester, "metcon_session_overview_filtered");
 
     // go to metcon overview
-    await tap(tester, metconButton);
+    await tap(tester, metconsTab);
     expect(find.byType(MetconOverviewPage), findsOneWidget);
     await waitFor(tester, find.byType(MetconCard));
     await screenshot(tester, "metcon_overview");
@@ -447,7 +450,7 @@ void main() {
     await tap(tester, backButton); // back to cardio overview
 
     // go to route overview
-    await tap(tester, routeButton);
+    await tap(tester, routesTab);
     expect(find.byType(RouteOverviewPage), findsOneWidget);
     await waitFor(tester, find.byType(RouteCard));
     await waitMapRender(tester);

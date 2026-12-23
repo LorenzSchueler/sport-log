@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sport_log/data_provider/data_providers/metcon_data_provider.dart';
 import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
-import 'package:sport_log/helpers/extensions/navigator_extension.dart';
 import 'package:sport_log/models/all.dart';
 import 'package:sport_log/models/metcon/metcon_records.dart';
 import 'package:sport_log/pages/workout/date_filter/date_filter.dart';
@@ -54,7 +53,7 @@ class MetconSessionOverviewPage extends StatelessWidget {
                         focusNode: dataProvider.searchBar,
                         onChanged: (comment) => dataProvider.search = comment,
                       )
-                    : Text(dataProvider.selected?.name ?? "Metcon Sessions"),
+                    : Text(dataProvider.selected?.name ?? "Metcon"),
                 actions: [
                   IconButton(
                     onPressed: dataProvider.toggleSearch,
@@ -83,16 +82,15 @@ class MetconSessionOverviewPage extends StatelessWidget {
                           : AppIcons.filter,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () =>
-                        Navigator.of(context).newBase(Routes.metconOverview),
-                    icon: const Icon(AppIcons.notes),
-                  ),
                 ],
-                bottom: DateFilter(
-                  initialState: dataProvider.dateFilter,
-                  onFilterChanged: (dateFilter) =>
-                      dataProvider.dateFilter = dateFilter,
+                bottom: OverviewTabBar(
+                  tabs: OverviewTabBar.metconTabs,
+                  selectedRoute: Routes.metconSessionOverview,
+                  dateFilter: DateFilter(
+                    initialState: dataProvider.dateFilter,
+                    onFilterChanged: (dateFilter) =>
+                        dataProvider.dateFilter = dateFilter,
+                  ),
                 ),
               ),
               body: Stack(
