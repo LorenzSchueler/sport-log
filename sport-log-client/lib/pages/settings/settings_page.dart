@@ -13,6 +13,7 @@ import 'package:sport_log/helpers/bool_toggle.dart';
 import 'package:sport_log/helpers/extensions/navigator_extension.dart';
 import 'package:sport_log/helpers/notification_controller.dart';
 import 'package:sport_log/helpers/write_to_file.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/settings.dart';
 import 'package:sport_log/theme.dart';
@@ -480,15 +481,8 @@ class SettingsPage extends StatelessWidget {
                   child: DropdownMenu(
                     initialSelection: settings.defaultWorkoutTrackingPage,
                     dropdownMenuEntries: [
-                      for (final (page, name) in [
-                        (Routes.timelineOverview, "Timeline"),
-                        (Routes.strengthOverview, "Strength"),
-                        (Routes.metconSessionOverview, "Metcon"),
-                        (Routes.cardioOverview, "Cardio"),
-                        (Routes.wodOverview, "Wod"),
-                        (Routes.diaryOverview, "Diary"),
-                      ])
-                        DropdownMenuEntry(value: page, label: name),
+                      for (final page in WorkoutPage.bottomBarPages)
+                        DropdownMenuEntry(value: page.route, label: page.label),
                     ],
                     onSelected: (page) {
                       if (page != null) {

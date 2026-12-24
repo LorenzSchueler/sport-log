@@ -10,18 +10,14 @@ import 'package:sport_log/models/all.dart';
 import 'package:sport_log/pages/workout/cardio/cardio_chart.dart';
 import 'package:sport_log/pages/workout/cardio/no_track.dart';
 import 'package:sport_log/pages/workout/comments_box.dart';
-import 'package:sport_log/pages/workout/date_filter/date_filter.dart';
-import 'package:sport_log/pages/workout/session_tab_utils.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
+import 'package:sport_log/pages/workout/workout_scaffold.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/settings.dart';
 import 'package:sport_log/widgets/app_icons.dart';
 import 'package:sport_log/widgets/expandable_fab.dart';
-import 'package:sport_log/widgets/main_drawer.dart';
 import 'package:sport_log/widgets/map_widgets/static_mapbox_map.dart';
 import 'package:sport_log/widgets/picker/picker.dart';
-import 'package:sport_log/widgets/pop_scopes.dart';
-import 'package:sport_log/widgets/provider_consumer.dart';
-import 'package:sport_log/widgets/sync_refresh_indicator.dart';
 import 'package:sport_log/widgets/value_unit_description.dart';
 
 class CardioOverviewPage extends StatelessWidget {
@@ -29,171 +25,83 @@ class CardioOverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NeverPop(
-      child:
-          ProviderConsumer<
-            OverviewDataProvider<
-              CardioSessionDescription,
-              void,
-              CardioSessionDescriptionDataProvider,
-              Movement
-            >
-          >(
-            create: (_) => OverviewDataProvider(
-              dataProvider: CardioSessionDescriptionDataProvider(),
-              entityAccessor: (dataProvider) =>
-                  (start, end, movement, search) =>
-                      dataProvider.getByTimerangeAndMovementAndComment(
-                        from: start,
-                        until: end,
-                        movement: movement,
-                        comment: search,
-                      ),
-              recordAccessor: (_) => () async {},
-              loggerName: "CardioSessionsPage",
+    return WorkoutScaffold<
+      CardioSessionDescription,
+      void,
+      CardioSessionDescriptionDataProvider,
+      Movement
+    >(
+      createDataProvider: () => OverviewDataProvider(
+        dataProvider: CardioSessionDescriptionDataProvider(),
+        entityAccessor: (dataProvider) =>
+            (start, end, movement, search) =>
+                dataProvider.getByTimerangeAndMovementAndComment(
+                  from: start,
+                  until: end,
+                  movement: movement,
+                  comment: search,
+                ),
+        recordAccessor: (_) => () async {},
+        loggerName: "CardioSessionsPage",
+      ),
+      page: WorkoutPage.cardioSessions,
+      filter: WorkoutFilter(
+        showPicker: (selected) => showMovementPicker(
+          context: context,
+          selectedMovement: selected,
+          cardioOnly: true,
+        ),
+        isSame: (a, b) => a.id == b.id,
+        name: (movement) => movement.name,
+      ),
+      header: (dataProvider) => [
+        if (dataProvider.entities.isNotEmpty) ...[
+          if (dataProvider.isSelected)
+            CardioChart(
+              cardioSessions: dataProvider.entities
+                  .map((e) => e.cardioSession)
+                  .toList(),
+              dateFilterState: dataProvider.dateFilter,
             ),
-            builder: (_, dataProvider, _) => Scaffold(
-              appBar: AppBar(
-                title: dataProvider.isSearch
-                    ? TextFormField(
-                        focusNode: dataProvider.searchBar,
-                        onChanged: (comment) => dataProvider.search = comment,
-                      )
-                    : Text(dataProvider.selected?.name ?? "Cardio"),
-                actions: [
-                  IconButton(
-                    onPressed: dataProvider.toggleSearch,
-                    icon: Icon(
-                      dataProvider.isSearch ? AppIcons.close : AppIcons.search,
-                    ),
-                  ),
-                  IconButton(
-                    // ignore: prefer-extracting-callbacks
-                    onPressed: () async {
-                      final movement = await showMovementPicker(
-                        context: context,
-                        selectedMovement: dataProvider.selected,
-                        cardioOnly: true,
-                      );
-                      if (movement == null) {
-                        return;
-                      } else if (movement.id == dataProvider.selected?.id) {
-                        dataProvider.selected = null;
-                      } else {
-                        dataProvider.selected = movement;
-                      }
-                    },
-                    icon: Icon(
-                      dataProvider.isSelected
-                          ? AppIcons.filterFilled
-                          : AppIcons.filter,
-                    ),
-                  ),
-                ],
-                bottom: OverviewTabBar(
-                  tabs: OverviewTabBar.cardioTabs,
-                  selectedRoute: Routes.cardioOverview,
-                  dateFilter: DateFilter(
-                    initialState: dataProvider.dateFilter,
-                    onFilterChanged: (dateFilter) =>
-                        dataProvider.dateFilter = dateFilter,
+          CardioStatsCard(cardioSessionDescriptions: dataProvider.entities),
+          Defaults.sizedBox.vertical.normal,
+        ],
+      ],
+      itemBuilder: (dataProvider, session) => CardioSessionCard(
+        cardioSessionDescription: session,
+        key: ValueKey(session.cardioSession.id),
+        onSelected: (movement) => dataProvider.selected = movement,
+      ),
+      floatingActionButton: (dataProvider) => Settings.instance.cardioQuickStart
+          ? FloatingActionButton(
+              child: const Icon(AppIcons.add),
+              onPressed: () => Navigator.pushNamed(
+                context,
+                Routes.tracking,
+                arguments: dataProvider.selected,
+              ),
+            )
+          : ExpandableFab(
+              icon: const Icon(AppIcons.add),
+              buttons: [
+                ActionButton(
+                  icon: const Icon(AppIcons.stopwatch),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    Routes.trackingSettings,
+                    arguments: dataProvider.selected,
                   ),
                 ),
-              ),
-              body: Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  SyncRefreshIndicator(
-                    child: dataProvider.entities.isEmpty
-                        ? RefreshableNoEntriesText(
-                            text: SessionsPageTab.cardio.noEntriesText,
-                          )
-                        : Padding(
-                            padding: Defaults.edgeInsets.normal,
-                            child: CustomScrollView(
-                              slivers: [
-                                SliverList.list(
-                                  children: [
-                                    if (dataProvider.isSelected)
-                                      CardioChart(
-                                        cardioSessions: dataProvider.entities
-                                            .map((e) => e.cardioSession)
-                                            .toList(),
-                                        dateFilterState:
-                                            dataProvider.dateFilter,
-                                      ),
-                                    CardioStatsCard(
-                                      cardioSessionDescriptions:
-                                          dataProvider.entities,
-                                    ),
-                                    Defaults.sizedBox.vertical.normal,
-                                  ],
-                                ),
-                                SliverList.separated(
-                                  itemBuilder: (_, index) => CardioSessionCard(
-                                    cardioSessionDescription:
-                                        dataProvider.entities[index],
-                                    key: ValueKey(
-                                      dataProvider
-                                          .entities[index]
-                                          .cardioSession
-                                          .id,
-                                    ),
-                                    onSelected: (movement) =>
-                                        dataProvider.selected = movement,
-                                  ),
-                                  separatorBuilder: (_, _) =>
-                                      Defaults.sizedBox.vertical.normal,
-                                  itemCount: dataProvider.entities.length,
-                                ),
-                              ],
-                            ),
-                          ),
+                ActionButton(
+                  icon: const Icon(AppIcons.notes),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    Routes.cardioEdit,
+                    arguments: dataProvider.selected,
                   ),
-                  if (dataProvider.isLoading)
-                    const Positioned(
-                      top: 40,
-                      child: RefreshProgressIndicator(),
-                    ),
-                ],
-              ),
-              bottomNavigationBar: SessionsPageTab.bottomNavigationBar(
-                context: context,
-                sessionsPageTab: SessionsPageTab.cardio,
-              ),
-              drawer: const MainDrawer(selectedRoute: Routes.cardioOverview),
-              floatingActionButton: Settings.instance.cardioQuickStart
-                  ? FloatingActionButton(
-                      child: const Icon(AppIcons.add),
-                      onPressed: () => Navigator.pushNamed(
-                        context,
-                        Routes.tracking,
-                        arguments: dataProvider.selected,
-                      ),
-                    )
-                  : ExpandableFab(
-                      icon: const Icon(AppIcons.add),
-                      buttons: [
-                        ActionButton(
-                          icon: const Icon(AppIcons.stopwatch),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            Routes.trackingSettings,
-                            arguments: dataProvider.selected,
-                          ),
-                        ),
-                        ActionButton(
-                          icon: const Icon(AppIcons.notes),
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            Routes.cardioEdit,
-                            arguments: dataProvider.selected,
-                          ),
-                        ),
-                      ],
-                    ),
+                ),
+              ],
             ),
-          ),
     );
   }
 }

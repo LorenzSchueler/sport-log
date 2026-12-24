@@ -3,86 +3,36 @@ import 'package:sport_log/data_provider/data_providers/metcon_data_provider.dart
 import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
 import 'package:sport_log/models/metcon/all.dart';
-import 'package:sport_log/pages/workout/session_tab_utils.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
+import 'package:sport_log/pages/workout/workout_scaffold.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/widgets/app_icons.dart';
-import 'package:sport_log/widgets/main_drawer.dart';
-import 'package:sport_log/widgets/pop_scopes.dart';
-import 'package:sport_log/widgets/provider_consumer.dart';
-import 'package:sport_log/widgets/sync_refresh_indicator.dart';
 
 class MetconOverviewPage extends StatelessWidget {
   const MetconOverviewPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return NeverPop(
-      child:
-          ProviderConsumer<
-            OverviewDataProvider<
-              MetconDescription,
-              void,
-              MetconDescriptionDataProvider,
-              void
-            >
-          >(
-            create: (_) => OverviewDataProvider(
-              dataProvider: MetconDescriptionDataProvider(),
-              entityAccessor: (dataProvider) =>
-                  (_, _, _, search) => dataProvider.getByMetconName(search),
-              recordAccessor: (_) => () async {},
-              loggerName: "MetconsPage",
-            ),
-            builder: (_, dataProvider, _) => Scaffold(
-              appBar: AppBar(
-                title: dataProvider.isSearch
-                    ? TextFormField(
-                        focusNode: dataProvider.searchBar,
-                        onChanged: (name) => dataProvider.search = name,
-                      )
-                    : const Text("Metcon"),
-                actions: [
-                  IconButton(
-                    onPressed: dataProvider.toggleSearch,
-                    icon: Icon(
-                      dataProvider.isSearch ? AppIcons.close : AppIcons.search,
-                    ),
-                  ),
-                ],
-                bottom: const OverviewTabBar(
-                  tabs: OverviewTabBar.metconTabs,
-                  selectedRoute: Routes.metconOverview,
-                ),
-              ),
-              body: SyncRefreshIndicator(
-                child: dataProvider.entities.isEmpty
-                    ? const RefreshableNoEntriesText(
-                        text: "Looks like there are no metcons there yet 😔\nPress ＋ to create a new one",
-                      )
-                    : Padding(
-                        padding: Defaults.edgeInsets.normal,
-                        child: ListView.separated(
-                          itemBuilder: (_, index) => MetconCard(
-                            metconDescription: dataProvider.entities[index],
-                          ),
-                          separatorBuilder: (_, _) =>
-                              Defaults.sizedBox.vertical.normal,
-                          itemCount: dataProvider.entities.length,
-                        ),
-                      ),
-              ),
-              bottomNavigationBar: SessionsPageTab.bottomNavigationBar(
-                context: context,
-                sessionsPageTab: SessionsPageTab.metcon,
-              ),
-              drawer: const MainDrawer(selectedRoute: Routes.metconOverview),
-              floatingActionButton: FloatingActionButton(
-                child: const Icon(AppIcons.add),
-                onPressed: () =>
-                    Navigator.pushNamed(context, Routes.metconEdit),
-              ),
-            ),
-          ),
+    return WorkoutScaffold<
+      MetconDescription,
+      void,
+      MetconDescriptionDataProvider,
+      void
+    >(
+      createDataProvider: () => OverviewDataProvider(
+        dataProvider: MetconDescriptionDataProvider(),
+        entityAccessor: (dataProvider) =>
+            (_, _, _, search) => dataProvider.getByMetconName(search),
+        recordAccessor: (_) => () async {},
+        loggerName: "MetconsPage",
+      ),
+      page: WorkoutPage.metcons,
+      hasDateFilter: false,
+      itemBuilder: (_, metcon) => MetconCard(metconDescription: metcon),
+      floatingActionButton: (_) => FloatingActionButton(
+        child: const Icon(AppIcons.add),
+        onPressed: () => Navigator.pushNamed(context, Routes.metconEdit),
+      ),
     );
   }
 }

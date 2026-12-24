@@ -4,6 +4,7 @@ import 'package:sport_log/data_provider/sync.dart';
 import 'package:sport_log/defaults.dart';
 import 'package:sport_log/helpers/extensions/date_time_extension.dart';
 import 'package:sport_log/helpers/extensions/navigator_extension.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/settings.dart';
 import 'package:sport_log/theme.dart';
@@ -15,18 +16,6 @@ class MainDrawer extends StatelessWidget {
   const MainDrawer({required this.selectedRoute, super.key});
 
   final String selectedRoute;
-
-  /// Routes that select the Workout Tracking destination.
-  static const _workoutTrackingRoutes = {
-    Routes.timelineOverview,
-    Routes.strengthOverview,
-    Routes.metconSessionOverview,
-    Routes.metconOverview,
-    Routes.cardioOverview,
-    Routes.routeOverview,
-    Routes.wodOverview,
-    Routes.diaryOverview,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +41,7 @@ class MainDrawer extends StatelessWidget {
             (d) =>
                 d.$1 == selectedRoute ||
                 d.$1 == Routes.defaultWorkoutTracking &&
-                    _workoutTrackingRoutes.contains(selectedRoute),
+                    WorkoutPage.values.any((p) => p.route == selectedRoute),
           ),
           onDestinationSelected: (index) =>
               Navigator.of(context).newBase(destinations[index].$1),

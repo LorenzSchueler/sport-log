@@ -4,7 +4,7 @@ import 'package:sport_log/pages/workout/date_filter/date_filter.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/widgets/app_icons.dart';
 
-enum SessionsPageTab {
+enum WorkoutPage {
   timeline(Routes.timelineOverview, AppIcons.timeline, "Timeline", "entries"),
   strength(
     Routes.strengthOverview,
@@ -12,73 +12,80 @@ enum SessionsPageTab {
     "Strength",
     "strength sessions",
   ),
-  metcon(
+  metconSessions(
     Routes.metconSessionOverview,
     AppIcons.notes,
     "Metcon",
     "metcon sessions",
+    tabs: [
+      (Routes.metconSessionOverview, "Sessions"),
+      (Routes.metconOverview, "Metcons"),
+    ],
   ),
-  cardio(
+  metcons(
+    Routes.metconOverview,
+    AppIcons.notes,
+    "Metcon",
+    "metcons",
+    tabs: [
+      (Routes.metconSessionOverview, "Sessions"),
+      (Routes.metconOverview, "Metcons"),
+    ],
+  ),
+  cardioSessions(
     Routes.cardioOverview,
     AppIcons.heartbeat,
     "Cardio",
     "cardio sessions",
+    tabs: [
+      (Routes.cardioOverview, "Sessions"),
+      (Routes.routeOverview, "Routes"),
+    ],
+  ),
+  routes(
+    Routes.routeOverview,
+    AppIcons.heartbeat,
+    "Cardio",
+    "routes",
+    tabs: [
+      (Routes.cardioOverview, "Sessions"),
+      (Routes.routeOverview, "Routes"),
+    ],
   ),
   wod(Routes.wodOverview, AppIcons.sports, "Wod", "wods"),
   diary(Routes.diaryOverview, AppIcons.calendar, "Diary", "diary entries");
 
-  const SessionsPageTab(this.route, this.icon, this.label, this.entryName);
+  const WorkoutPage(
+    this.route,
+    this.icon,
+    this.label,
+    this.entryName, {
+    this.tabs = const [],
+  });
   final String route;
   final IconData icon;
   final String label;
   final String entryName;
+  final List<(String route, String label)> tabs;
 
-  String get noEntriesText =>
-      "Looks like there are no $entryName there yet 😔 \nSelect a different time range above ↑\nor press ＋ to create a new one";
+  /// Index of this page in [tabs], -1 if it has none.
+  int get tabIndex => tabs.indexWhere((tab) => tab.$1 == route);
 
-  String get noEntriesWithoutAddText =>
-      "Looks like there are no $entryName there yet 😔 \nSelect a different time range above ↑";
-
-  static NavigationBar bottomNavigationBar({
-    required BuildContext context,
-    required SessionsPageTab sessionsPageTab,
-  }) {
-    return NavigationBar(
-      destinations: SessionsPageTab.values
-          .map(
-            (tab) =>
-                NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-          )
-          .toList(),
-      selectedIndex: sessionsPageTab.index,
-      onDestinationSelected: (index) =>
-          Navigator.of(context).newBase(values[index].route),
-    );
-  }
+  static List<WorkoutPage> get bottomBarPages =>
+      values.where((p) => p.tabIndex <= 0).toList();
 }
 
-/// Tabs of the pages that share a [SessionsPageTab], with the [dateFilter]
-/// of the page below.
-class OverviewTabBar extends StatelessWidget implements PreferredSizeWidget {
-  const OverviewTabBar({
+/// Bar with the [tabs] of a [WorkoutPage] and the [dateFilter] below.
+class WorkoutTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const WorkoutTabBar({
     required this.tabs,
-    required this.selectedRoute,
+    required this.tabIndex,
     this.dateFilter,
     super.key,
   });
 
-  static const cardioTabs = [
-    (Routes.cardioOverview, "Sessions"),
-    (Routes.routeOverview, "Routes"),
-  ];
-
-  static const metconTabs = [
-    (Routes.metconSessionOverview, "Sessions"),
-    (Routes.metconOverview, "Metcons"),
-  ];
-
   final List<(String route, String label)> tabs;
-  final String selectedRoute;
+  final int tabIndex;
   final DateFilter? dateFilter;
 
   /// Height of the buttons of [DateFilter], which exceeds its preferred height.
@@ -93,7 +100,7 @@ class OverviewTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: tabs.length,
-      initialIndex: tabs.indexWhere((tab) => tab.$1 == selectedRoute),
+      initialIndex: tabIndex,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -101,9 +108,8 @@ class OverviewTabBar extends StatelessWidget implements PreferredSizeWidget {
             tabs: [for (final (_, label) in tabs) Tab(text: label)],
             // ignore: prefer-extracting-callbacks
             onTap: (index) {
-              final route = tabs[index].$1;
-              if (route != selectedRoute) {
-                Navigator.of(context).newBase(route);
+              if (index != tabIndex) {
+                Navigator.of(context).newBase(tabs[index].$1);
               }
             },
           ),

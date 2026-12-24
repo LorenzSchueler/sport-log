@@ -5,15 +5,12 @@ import 'package:sport_log/defaults.dart';
 import 'package:sport_log/helpers/map_controller.dart';
 import 'package:sport_log/models/cardio/all.dart';
 import 'package:sport_log/pages/workout/cardio/no_track.dart';
-import 'package:sport_log/pages/workout/session_tab_utils.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
+import 'package:sport_log/pages/workout/workout_scaffold.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/widgets/app_icons.dart';
 import 'package:sport_log/widgets/expandable_fab.dart';
-import 'package:sport_log/widgets/main_drawer.dart';
 import 'package:sport_log/widgets/map_widgets/static_mapbox_map.dart';
-import 'package:sport_log/widgets/pop_scopes.dart';
-import 'package:sport_log/widgets/provider_consumer.dart';
-import 'package:sport_log/widgets/sync_refresh_indicator.dart';
 import 'package:sport_log/widgets/value_unit_description.dart';
 
 class RouteOverviewPage extends StatelessWidget {
@@ -21,79 +18,31 @@ class RouteOverviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NeverPop(
-      child:
-          ProviderConsumer<
-            OverviewDataProvider<Route, void, RouteDataProvider, void>
-          >(
-            create: (_) => OverviewDataProvider(
-              dataProvider: RouteDataProvider(),
-              entityAccessor: (dataProvider) =>
-                  (_, _, _, search) => dataProvider.getByName(search),
-              recordAccessor: (_) => () async {},
-              loggerName: "RoutePage",
-            ),
-            builder: (_, dataProvider, _) => Scaffold(
-              appBar: AppBar(
-                title: dataProvider.isSearch
-                    ? TextFormField(
-                        focusNode: dataProvider.searchBar,
-                        onChanged: (name) => dataProvider.search = name,
-                      )
-                    : const Text("Cardio"),
-                actions: [
-                  IconButton(
-                    onPressed: dataProvider.toggleSearch,
-                    icon: Icon(
-                      dataProvider.isSearch ? AppIcons.close : AppIcons.search,
-                    ),
-                  ),
-                ],
-                bottom: const OverviewTabBar(
-                  tabs: OverviewTabBar.cardioTabs,
-                  selectedRoute: Routes.routeOverview,
-                ),
-              ),
-              body: SyncRefreshIndicator(
-                child: dataProvider.entities.isEmpty
-                    ? const RefreshableNoEntriesText(
-                        text: "Looks like there are no routes there yet 😔\nPress ＋ to create a new one",
-                      )
-                    : Padding(
-                        padding: Defaults.edgeInsets.normal,
-                        child: ListView.separated(
-                          itemBuilder: (_, index) => RouteCard(
-                            route: dataProvider.entities[index],
-                            key: ValueKey(dataProvider.entities[index].id),
-                          ),
-                          separatorBuilder: (_, _) =>
-                              Defaults.sizedBox.vertical.normal,
-                          itemCount: dataProvider.entities.length,
-                        ),
-                      ),
-              ),
-              bottomNavigationBar: SessionsPageTab.bottomNavigationBar(
-                context: context,
-                sessionsPageTab: SessionsPageTab.cardio,
-              ),
-              drawer: const MainDrawer(selectedRoute: Routes.routeOverview),
-              floatingActionButton: ExpandableFab(
-                icon: const Icon(AppIcons.add),
-                buttons: [
-                  ActionButton(
-                    icon: const Icon(AppIcons.route),
-                    onPressed: () =>
-                        Navigator.pushNamed(context, Routes.routeEdit),
-                  ),
-                  ActionButton(
-                    icon: const Icon(AppIcons.upload),
-                    onPressed: () =>
-                        Navigator.pushNamed(context, Routes.routeUpload),
-                  ),
-                ],
-              ),
-            ),
+    return WorkoutScaffold<Route, void, RouteDataProvider, void>(
+      createDataProvider: () => OverviewDataProvider(
+        dataProvider: RouteDataProvider(),
+        entityAccessor: (dataProvider) =>
+            (_, _, _, search) => dataProvider.getByName(search),
+        recordAccessor: (_) => () async {},
+        loggerName: "RoutePage",
+      ),
+      page: WorkoutPage.routes,
+      hasDateFilter: false,
+      itemBuilder: (_, route) =>
+          RouteCard(route: route, key: ValueKey(route.id)),
+      floatingActionButton: (_) => ExpandableFab(
+        icon: const Icon(AppIcons.add),
+        buttons: [
+          ActionButton(
+            icon: const Icon(AppIcons.route),
+            onPressed: () => Navigator.pushNamed(context, Routes.routeEdit),
           ),
+          ActionButton(
+            icon: const Icon(AppIcons.upload),
+            onPressed: () => Navigator.pushNamed(context, Routes.routeUpload),
+          ),
+        ],
+      ),
     );
   }
 }

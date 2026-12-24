@@ -4,177 +4,83 @@ import 'package:sport_log/data_provider/overview_data_provider.dart';
 import 'package:sport_log/defaults.dart';
 import 'package:sport_log/models/all.dart';
 import 'package:sport_log/models/metcon/metcon_records.dart';
-import 'package:sport_log/pages/workout/date_filter/date_filter.dart';
 import 'package:sport_log/pages/workout/metcon_sessions/metcon_description_card.dart';
 import 'package:sport_log/pages/workout/metcon_sessions/metcon_session_results_card.dart';
 import 'package:sport_log/pages/workout/overview_card.dart';
-import 'package:sport_log/pages/workout/session_tab_utils.dart';
+import 'package:sport_log/pages/workout/workout_page.dart';
+import 'package:sport_log/pages/workout/workout_scaffold.dart';
 import 'package:sport_log/routes.dart';
 import 'package:sport_log/widgets/app_icons.dart';
-import 'package:sport_log/widgets/main_drawer.dart';
 import 'package:sport_log/widgets/picker/picker.dart';
-import 'package:sport_log/widgets/pop_scopes.dart';
-import 'package:sport_log/widgets/provider_consumer.dart';
-import 'package:sport_log/widgets/sync_refresh_indicator.dart';
 
 class MetconSessionOverviewPage extends StatelessWidget {
   const MetconSessionOverviewPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return NeverPop(
-      child:
-          ProviderConsumer<
-            OverviewDataProvider<
-              MetconSessionDescription,
-              MetconRecords,
-              MetconSessionDescriptionDataProvider,
-              Metcon
-            >
-          >(
-            create: (_) => OverviewDataProvider(
-              dataProvider: MetconSessionDescriptionDataProvider(),
-              entityAccessor: (dataProvider) =>
-                  (start, end, metcon, search) =>
-                      dataProvider.getByTimerangeAndMetconAndComment(
-                        from: start,
-                        until: end,
-                        metcon: metcon,
-                        comment: search,
-                      ),
-              recordAccessor: (dataProvider) =>
-                  () => dataProvider.getMetconRecords(),
-              loggerName: "MetconSessionsPage",
-            ),
-            builder: (_, dataProvider, _) => Scaffold(
-              appBar: AppBar(
-                title: dataProvider.isSearch
-                    ? TextFormField(
-                        focusNode: dataProvider.searchBar,
-                        onChanged: (comment) => dataProvider.search = comment,
-                      )
-                    : Text(dataProvider.selected?.name ?? "Metcon"),
-                actions: [
-                  IconButton(
-                    onPressed: dataProvider.toggleSearch,
-                    icon: Icon(
-                      dataProvider.isSearch ? AppIcons.close : AppIcons.search,
-                    ),
-                  ),
-                  IconButton(
-                    // ignore: prefer-extracting-callbacks
-                    onPressed: () async {
-                      final metcon = await showMetconPicker(
-                        context: context,
-                        selectedMetcon: dataProvider.selected,
-                      );
-                      if (metcon == null) {
-                        return;
-                      } else if (metcon.id == dataProvider.selected?.id) {
-                        dataProvider.selected = null;
-                      } else {
-                        dataProvider.selected = metcon;
-                      }
-                    },
-                    icon: Icon(
-                      dataProvider.selected != null
-                          ? AppIcons.filterFilled
-                          : AppIcons.filter,
-                    ),
-                  ),
-                ],
-                bottom: OverviewTabBar(
-                  tabs: OverviewTabBar.metconTabs,
-                  selectedRoute: Routes.metconSessionOverview,
-                  dateFilter: DateFilter(
-                    initialState: dataProvider.dateFilter,
-                    onFilterChanged: (dateFilter) =>
-                        dataProvider.dateFilter = dateFilter,
-                  ),
+    return WorkoutScaffold<
+      MetconSessionDescription,
+      MetconRecords,
+      MetconSessionDescriptionDataProvider,
+      Metcon
+    >(
+      createDataProvider: () => OverviewDataProvider(
+        dataProvider: MetconSessionDescriptionDataProvider(),
+        entityAccessor: (dataProvider) =>
+            (start, end, metcon, search) =>
+                dataProvider.getByTimerangeAndMetconAndComment(
+                  from: start,
+                  until: end,
+                  metcon: metcon,
+                  comment: search,
                 ),
-              ),
-              body: Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  SyncRefreshIndicator(
-                    child: dataProvider.entities.isEmpty
-                        ? RefreshableNoEntriesText(
-                            text: SessionsPageTab.metcon.noEntriesText,
-                          )
-                        : Padding(
-                            padding: Defaults.edgeInsets.normal,
-                            child: CustomScrollView(
-                              slivers: [
-                                if (dataProvider.selected != null &&
-                                    dataProvider.entities.isNotEmpty)
-                                  SliverList.list(
-                                    children: [
-                                      MetconDescriptionCard(
-                                        metconDescription: dataProvider
-                                            .entities
-                                            .first
-                                            .metconDescription,
-                                      ),
-                                      Defaults.sizedBox.vertical.normal,
-                                      MetconSessionResultsCard(
-                                        metconSessionDescription: null,
-                                        metconSessionDescriptions:
-                                            dataProvider.entities,
-                                        metconRecords:
-                                            dataProvider.records ?? {},
-                                      ),
-                                      Defaults.sizedBox.vertical.normal,
-                                    ],
-                                  ),
-                                SliverList.separated(
-                                  itemBuilder: (_, index) => MetconSessionCard(
-                                    metconSessionDescription:
-                                        dataProvider.entities[index],
-                                    metconRecords: dataProvider.records ?? {},
-                                    onSelected: (metcon) =>
-                                        dataProvider.selected = metcon,
-                                  ),
-                                  separatorBuilder: (_, _) =>
-                                      Defaults.sizedBox.vertical.normal,
-                                  itemCount: dataProvider.entities.length,
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
-                  if (dataProvider.isLoading)
-                    const Positioned(
-                      top: 40,
-                      child: RefreshProgressIndicator(),
-                    ),
-                ],
-              ),
-              bottomNavigationBar: SessionsPageTab.bottomNavigationBar(
-                context: context,
-                sessionsPageTab: SessionsPageTab.metcon,
-              ),
-              drawer: const MainDrawer(
-                selectedRoute: Routes.metconSessionOverview,
-              ),
-              floatingActionButton: FloatingActionButton(
-                child: const Icon(AppIcons.add),
-                onPressed: () async {
-                  final arg = dataProvider.selected == null
-                      ? null
-                      : await MetconDescriptionDataProvider().getByMetcon(
-                          dataProvider.selected!,
-                        );
-                  if (context.mounted) {
-                    await Navigator.pushNamed(
-                      context,
-                      Routes.metconSessionEdit,
-                      arguments: arg,
-                    );
-                  }
-                },
-              ),
-            ),
+        recordAccessor: (dataProvider) =>
+            () => dataProvider.getMetconRecords(),
+        loggerName: "MetconSessionsPage",
+      ),
+      page: WorkoutPage.metconSessions,
+      filter: WorkoutFilter(
+        showPicker: (selected) =>
+            showMetconPicker(context: context, selectedMetcon: selected),
+        isSame: (a, b) => a.id == b.id,
+        name: (metcon) => metcon.name,
+      ),
+      header: (dataProvider) => [
+        if (dataProvider.isSelected && dataProvider.entities.isNotEmpty) ...[
+          MetconDescriptionCard(
+            metconDescription: dataProvider.entities.first.metconDescription,
           ),
+          Defaults.sizedBox.vertical.normal,
+          MetconSessionResultsCard(
+            metconSessionDescription: null,
+            metconSessionDescriptions: dataProvider.entities,
+            metconRecords: dataProvider.records ?? {},
+          ),
+          Defaults.sizedBox.vertical.normal,
+        ],
+      ],
+      itemBuilder: (dataProvider, session) => MetconSessionCard(
+        metconSessionDescription: session,
+        metconRecords: dataProvider.records ?? {},
+        onSelected: (metcon) => dataProvider.selected = metcon,
+      ),
+      floatingActionButton: (dataProvider) => FloatingActionButton(
+        child: const Icon(AppIcons.add),
+        onPressed: () async {
+          final arg = dataProvider.selected == null
+              ? null
+              : await MetconDescriptionDataProvider().getByMetcon(
+                  dataProvider.selected!,
+                );
+          if (context.mounted) {
+            await Navigator.pushNamed(
+              context,
+              Routes.metconSessionEdit,
+              arguments: arg,
+            );
+          }
+        },
+      ),
     );
   }
 }
