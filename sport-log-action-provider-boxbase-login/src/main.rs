@@ -1,4 +1,4 @@
-use std::{fs, process::ExitCode, result::Result as StdResult};
+use std::{fs, io::Error as IoError, process::ExitCode, result::Result as StdResult};
 
 use chrono::{DateTime, Duration, Local, NaiveDate, Utc};
 use clap::Parser;
@@ -41,6 +41,8 @@ enum Error {
     Reqwest(#[from] ReqwestError),
     #[error("{0}")]
     Json(#[from] JsonError),
+    #[error("{0}")]
+    Io(#[from] IoError),
     #[error("unexpected response: {0}")]
     UnexpectedResponse(String),
     #[error("failed to reserve {0} class at {1}")]

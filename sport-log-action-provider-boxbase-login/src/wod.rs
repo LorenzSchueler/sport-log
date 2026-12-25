@@ -1,6 +1,6 @@
 //! Client for the GentleGiants wod website.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, net::SocketAddr};
 
 use chrono::NaiveDate;
 use reqwest::{
@@ -9,12 +9,15 @@ use reqwest::{
     redirect::Policy,
 };
 use serde::Deserialize;
+use tokio::net::lookup_host;
 
 use crate::{Error, Result};
 
+const HOST: &str = "gentle-giants.at";
 const URL: &str = "https://gentle-giants.at";
-/// The SOCKS proxy of the local Tor daemon.
-const TOR_PROXY: &str = "socks5h://127.0.0.1:9050";
+/// The SOCKS proxy of the local Tor daemon. With `socks5` instead of `socks5h` the host is resolved
+/// locally.
+const TOR_PROXY: &str = "socks5://127.0.0.1:9050";
 const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0";
 
 #[derive(Deserialize, Debug)]
@@ -61,11 +64,18 @@ pub async fn fetch_wod(
     password: &str,
     date: NaiveDate,
 ) -> Result<HashMap<String, String>> {
+    // The website is not reachable over IPv4 from most Tor exits.
+    let ipv6_addrs: Vec<_> = lookup_host((HOST, 443))
+        .await?
+        .filter(SocketAddr::is_ipv6)
+        .collect();
+
     let client = Client::builder()
         .cookie_store(true)
         .redirect(Policy::none())
         .user_agent(USER_AGENT)
         .proxy(Proxy::all(TOR_PROXY)?)
+        .resolve_to_addrs(HOST, &ipv6_addrs)
         .build()?;
 
     let response = client
