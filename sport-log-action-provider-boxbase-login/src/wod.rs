@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 use reqwest::{
-    Client, StatusCode,
+    Client, Proxy, StatusCode,
     header::{LOCATION, ORIGIN},
     redirect::Policy,
 };
@@ -13,6 +13,8 @@ use serde::Deserialize;
 use crate::{Error, Result};
 
 const URL: &str = "https://gentle-giants.at";
+/// The SOCKS proxy of the local Tor daemon.
+const TOR_PROXY: &str = "socks5h://127.0.0.1:9050";
 const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0";
 
 #[derive(Deserialize, Debug)]
@@ -62,6 +64,7 @@ pub async fn fetch_wod(
         .cookie_store(true)
         .redirect(Policy::none())
         .user_agent(USER_AGENT)
+        .proxy(Proxy::all(TOR_PROXY)?)
         .build()?;
 
     let response = client
