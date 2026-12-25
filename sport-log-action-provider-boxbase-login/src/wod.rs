@@ -19,7 +19,8 @@ const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/201001
 
 #[derive(Deserialize, Debug)]
 struct WodResponse {
-    week: WodWeek,
+    /// `None` if no wods are published for the current week.
+    week: Option<WodWeek>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -94,9 +95,7 @@ pub async fn fetch_wod(
 
     Ok(wod
         .week
-        .days
-        .into_iter()
-        .find(|day| day.date == date)
+        .and_then(|week| week.days.into_iter().find(|day| day.date == date))
         .map_or_default(|day| format_wods(&day.sections)))
 }
 
@@ -138,6 +137,13 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+
+    #[test]
+    fn wod_response_accepts_null_week() {
+        let wod: WodResponse = serde_json::from_str(r#"{"week":null}"#).unwrap();
+
+        assert!(wod.week.is_none());
+    }
 
     #[rstest]
     #[case::group_and_special_class(
