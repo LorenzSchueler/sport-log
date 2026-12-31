@@ -538,11 +538,25 @@ void main() {
     await waitMapRender(tester);
     await screenshot(tester, "map_styles");
 
+    // show slope
+    await tap(tester, find.byIcon(AppIcons.colorLens));
+    await tap(tester, layersFab, warnIfMissed: false); // hide map style sheet
+    await waitMapRender(tester);
+    await screenshot(tester, "map_slope");
+
     // switch to satellite style
-    await tap(tester, find.byIcon(AppIcons.satellite));
+    await tap(tester, layersFab);
+    await tap(tester, find.byIcon(AppIcons.satellite)); // also disables slope
     await tap(tester, layersFab, warnIfMissed: false); // hide map style sheet
     await waitMapRender(tester);
     await screenshot(tester, "map_satellite");
+
+    // switch to 3D
+    await tap(tester, layersFab);
+    await tap(tester, find.byIcon(AppIcons.threeD));
+    await tap(tester, layersFab, warnIfMissed: false); // hide map style sheet
+    await waitMapRender(tester);
+    await screenshot(tester, "map_satellite_3d");
 
     // go to offline maps
     await openDrawer(tester);
