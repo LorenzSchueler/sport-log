@@ -70,6 +70,8 @@ class MetconDescriptionCard extends StatelessWidget {
               EditTile(
                 leading: null,
                 caption: "Description",
+                unboundedHeight: true,
+                bigText: false,
                 child: Text(metconDescription.metcon.description!),
               ),
           ],
